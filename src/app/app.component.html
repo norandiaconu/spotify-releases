@@ -1,0 +1,26 @@
+<div class="toolbar" role="banner">
+    <span class="ml30">spotify-releases</span>
+</div>
+<div class="content" role="main">
+    @if (status === Status.RUNNING || status === Status.STOPPING) {
+        <button class="btn" (click)="stop()">STOP</button>
+    } @else {
+        <button class="btn" (click)="start()">START</button>
+    }
+    <br />
+    <div class="status">
+        <div>STATUS: {{ status }}</div>
+        @if (totalCount) {
+            <div>COUNT: {{ currentCount }} / {{ totalCount }}</div>
+        }
+    </div>
+    <div class="albums">
+        @for (album of allAlbums; track album) {
+            <div class="album">
+                <span class="date">{{ album.releaseDate }}</span>
+                <span class="artist">{{ album.artist }}</span>
+                <span class="album">{{ album.name }}</span>
+            </div>
+        }
+    </div>
+</div>
