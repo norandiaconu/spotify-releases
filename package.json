@@ -1,6 +1,6 @@
 {
     "name": "spotify-releases",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "bin": {
         "s": "python/start.ps1"
     },
@@ -22,6 +22,7 @@
         "@angular/core": "^21.2.0",
         "@angular/platform-browser": "^21.2.0",
         "@spotify/web-api-ts-sdk": "~1.2.0",
+        "ngx-indexed-db": "~22.0.0",
         "rxjs": "~7.8.0",
         "tslib": "^2.3.0"
     },

@@ -5,13 +5,20 @@
     @if (status === Status.RUNNING || status === Status.STOPPING) {
         <button class="btn" (click)="stop()">STOP</button>
     } @else {
-        <button class="btn" (click)="start()">START</button>
+        <button class="btn" (click)="start(true)">START</button>
+        @if (allAlbums) {
+            <button class="btn" (click)="start(false)">CONTINUE</button>
+        }
     }
     <br />
     <div class="status">
         <div>STATUS: {{ status }}</div>
         @if (totalCount) {
             <div>COUNT: {{ currentCount }} / {{ totalCount }}</div>
+        } @else {
+            @if (allAlbums) {
+                <div>PREVIOUS RESULTS</div>
+            }
         }
     </div>
     <div class="albums">
