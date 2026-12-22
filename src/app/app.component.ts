@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
-import { concatMap, delay, filter, from, map, tap, toArray } from 'rxjs';
+import { concatMap, delay, filter, from, map, of, tap, toArray } from 'rxjs';
 import { SpotifyApi } from '@spotify/web-api-ts-sdk';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
 
@@ -39,7 +39,6 @@ export class AppComponent {
     public allAlbums: Album[] = [];
     public previousArtists: string[] = [];
     public after: string | undefined = undefined;
-    public continueRun: string | undefined = undefined;
     public currentCount = 0;
     public totalCount = 0;
     public today = '';
@@ -51,14 +50,16 @@ export class AppComponent {
                 this.allAlbums.push(entry.albums);
                 this.previousArtists.push(entry.artist);
             });
+            this.currentCount = this.previousArtists.length;
             this.allAlbums = this.allAlbums.flat();
             this.allAlbums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
             this.cdRef.markForCheck();
         });
     }
 
-    loadArtists(sdk: SpotifyApi): void {
-        from(sdk.currentUser.followedArtists(this.after, 3))
+    private loadArtists(sdk: SpotifyApi): void {
+        let currentArtist = '';
+        from(sdk.currentUser.followedArtists(this.after, 50))
             .pipe(
                 map((followedArtists) => {
                     if (followedArtists.artists.next) {
@@ -72,39 +73,55 @@ export class AppComponent {
                 }),
                 concatMap((artists) => from(artists).pipe(delay(1000))),
                 filter((artist) => !this.previousArtists.includes(artist.name)),
-                concatMap((artist) => from(sdk.artists.albums(artist.id)).pipe(delay(1000))),
+                concatMap((artist) => {
+                    currentArtist = artist.name;
+                    if (this.status === Status.STOPPING) {
+                        return of();
+                    } else {
+                        return from(sdk.artists.albums(artist.id)).pipe(delay(1000));
+                    }
+                }),
                 tap((artistAlbums) => {
                     this.currentCount++;
-                    const albums = artistAlbums.items.filter((albums) => albums.album_type === 'album');
+                    const albums = artistAlbums.items.filter((albums: { album_type: string }) => albums.album_type === 'album');
 
-                    let oneArtistAlbums: Album[] = [];
-                    albums.forEach((album) => {
-                        const releaseDate = new Date(album.release_date);
+                    if (albums.length) {
+                        let oneArtistAlbums: Album[] = [];
+                        albums.forEach((album: { release_date: string | number | Date; artists: { name: any }[]; name: any }) => {
+                            const releaseDate = new Date(album.release_date);
 
-                        const oneAlbum = {
-                            artist: album.artists[0].name,
-                            name: album.name,
-                            releaseDate: releaseDate.toLocaleDateString('en-CA', {
-                                year: 'numeric',
-                                month: '2-digit',
-                                day: '2-digit'
-                            })
-                        };
-                        this.allAlbums.push(oneAlbum);
-                        oneArtistAlbums.push(oneAlbum);
-                    });
+                            const oneAlbum = {
+                                artist: album.artists[0].name,
+                                name: album.name,
+                                releaseDate: releaseDate.toLocaleDateString('en-CA', {
+                                    year: 'numeric',
+                                    month: '2-digit',
+                                    day: '2-digit'
+                                })
+                            };
+                            this.allAlbums.push(oneAlbum);
+                            oneArtistAlbums.push(oneAlbum);
+                        });
 
-                    this.allArtists.push({
-                        artist: albums[0].artists[0].name,
-                        lastLoadedDate: this.today,
-                        albums: oneArtistAlbums
-                    });
+                        this.allArtists.push({
+                            artist: currentArtist,
+                            lastLoadedDate: this.today,
+                            albums: oneArtistAlbums
+                        });
+
+                        this.allAlbums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
+                        this.cdRef.markForCheck();
+                    } else {
+                        this.allArtists.push({
+                            artist: currentArtist,
+                            lastLoadedDate: this.today,
+                            albums: []
+                        });
+                    }
                 }),
                 toArray()
             )
             .subscribe(() => {
-                this.allAlbums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
-                this.cdRef.markForCheck();
                 if (this.after) {
                     this.loadArtists(sdk);
                 } else {
@@ -129,7 +146,7 @@ export class AppComponent {
             });
     }
 
-    start(restart: boolean): void {
+    protected start(restart: boolean): void {
         this.status = Status.RUNNING;
         const redirectUri = window.location.href.includes('spotify-releases')
             ? 'https://norandiaconu.github.io/spotify-releases'
@@ -142,16 +159,14 @@ export class AppComponent {
         if (restart) {
             this.allAlbums = [];
             this.previousArtists = [];
+            this.currentCount = 0;
             this.db.clear('release-store').subscribe();
-        } else {
-            this.after = this.continueRun;
         }
         this.loadArtists(sdk);
     }
 
-    stop(): void {
+    protected stop(): void {
         this.status = Status.STOPPING;
-        this.continueRun = this.after;
         this.after = undefined;
     }
 }
