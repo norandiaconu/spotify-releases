@@ -2,7 +2,7 @@
     <span class="ml30">spotify-releases</span>
 </div>
 <div class="content" role="main">
-    @if (status === Status.RUNNING || status === Status.STOPPING) {
+    @if (status() === Status.RUNNING || status() === Status.STOPPING) {
         <button class="btn" (click)="stop()">STOP</button>
     } @else {
         <div>
@@ -14,7 +14,7 @@
     }
     <br />
     <div class="status">
-        <div>STATUS: {{ status }}</div>
+        <div>STATUS: {{ status() }}</div>
         @if (totalCount) {
             <div>COUNT: {{ currentCount }} / {{ totalCount }}</div>
         } @else {

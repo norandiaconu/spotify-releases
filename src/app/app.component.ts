@@ -42,7 +42,7 @@ export class AppComponent {
     public currentCount = 0;
     public totalCount = 0;
     public today = '';
-    public status = Status.READY;
+    public status = signal(Status.READY);
 
     constructor() {
         this.db.getAll('release-store').subscribe((entries: any) => {
@@ -62,12 +62,14 @@ export class AppComponent {
         from(sdk.currentUser.followedArtists(this.after, 50))
             .pipe(
                 map((followedArtists) => {
+                    this.totalCount = followedArtists.artists.total;
                     if (followedArtists.artists.next) {
                         const nextLink = followedArtists.artists.next;
-                        this.totalCount = followedArtists.artists.total;
                         const afterRegex = new RegExp(`&after=(.*)&locale=`);
                         const afterMatch = nextLink.match(afterRegex);
                         this.after = afterMatch && this.after !== afterMatch[1] ? afterMatch[1] : undefined;
+                    } else {
+                        this.after = undefined;
                     }
                     return followedArtists.artists.items;
                 }),
@@ -75,7 +77,7 @@ export class AppComponent {
                 filter((artist) => !this.previousArtists.includes(artist.name)),
                 concatMap((artist) => {
                     currentArtist = artist.name;
-                    if (this.status === Status.STOPPING) {
+                    if (this.status() === Status.STOPPING) {
                         return of();
                     } else {
                         return from(sdk.artists.albums(artist.id)).pipe(delay(1000));
@@ -137,9 +139,9 @@ export class AppComponent {
                     });
 
                     if (this.currentCount === this.totalCount) {
-                        this.status = Status.DONE;
+                        this.status.set(Status.DONE);
                     } else {
-                        this.status = Status.STOPPED;
+                        this.status.set(Status.STOPPED);
                     }
                     this.after = '';
                 }
@@ -147,7 +149,7 @@ export class AppComponent {
     }
 
     protected start(restart: boolean): void {
-        this.status = Status.RUNNING;
+        this.status.set(Status.RUNNING);
         const redirectUri = window.location.href.includes('spotify-releases')
             ? 'https://norandiaconu.github.io/spotify-releases'
             : 'http://127.0.0.1:8080';
@@ -166,7 +168,7 @@ export class AppComponent {
     }
 
     protected stop(): void {
-        this.status = Status.STOPPING;
+        this.status.set(Status.STOPPING);
         this.after = undefined;
     }
 }
