@@ -5,7 +5,6 @@ import { NgxIndexedDBService } from 'ngx-indexed-db';
 
 interface Artist {
     artist: string;
-    lastLoadedDate: string;
     albums: Album[];
 }
 
@@ -42,6 +41,7 @@ export class AppComponent {
     public currentCount = 0;
     public totalCount = 0;
     public today = '';
+    public lastRunDate = signal('');
     public status = signal(Status.READY);
 
     constructor() {
@@ -54,6 +54,10 @@ export class AppComponent {
             this.allAlbums = this.allAlbums.flat();
             this.allAlbums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
             this.cdRef.markForCheck();
+        });
+        this.db.getByID('settings', 1).subscribe((entry: any) => {
+            this.totalCount = entry?.totalCount;
+            this.lastRunDate.set(entry?.date);
         });
     }
 
@@ -107,7 +111,6 @@ export class AppComponent {
 
                         this.allArtists.push({
                             artist: currentArtist,
-                            lastLoadedDate: this.today,
                             albums: oneArtistAlbums
                         });
 
@@ -116,7 +119,6 @@ export class AppComponent {
                     } else {
                         this.allArtists.push({
                             artist: currentArtist,
-                            lastLoadedDate: this.today,
                             albums: []
                         });
                     }
@@ -127,16 +129,14 @@ export class AppComponent {
                 if (this.after) {
                     this.loadArtists(sdk);
                 } else {
-                    this.allArtists.forEach((artist) => {
-                        this.db
-                            .update('release-store', {
-                                artist: artist.artist,
-                                date: artist.lastLoadedDate,
-                                albums: artist.albums
-                            })
-                            .subscribe();
-                        this.previousArtists.push(artist.artist);
-                    });
+                    this.db.bulkPut('release-store', this.allArtists).subscribe();
+                    this.db
+                        .update('settings', {
+                            id: 1,
+                            date: this.currentCount === this.totalCount ? this.today : undefined,
+                            totalCount: this.totalCount
+                        })
+                        .subscribe();
 
                     if (this.currentCount === this.totalCount) {
                         this.status.set(Status.DONE);
@@ -163,6 +163,7 @@ export class AppComponent {
             this.previousArtists = [];
             this.currentCount = 0;
             this.db.clear('release-store').subscribe();
+            this.db.clear('settings').subscribe();
         }
         this.loadArtists(sdk);
     }

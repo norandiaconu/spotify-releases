@@ -1,5 +1,6 @@
 <div class="toolbar" role="banner">
-    <span class="ml30">spotify-releases</span>
+    <span>spotify-releases</span>
+    <span>{{ status() }}</span>
 </div>
 <div class="content" role="main">
     @if (status() === Status.RUNNING || status() === Status.STOPPING) {
@@ -14,13 +15,10 @@
     }
     <br />
     <div class="status">
-        <div>STATUS: {{ status() }}</div>
-        @if (totalCount) {
+        @if (lastRunDate()) {
+            <div>LAST RUN: {{ lastRunDate() }}</div>
+        } @else if (totalCount) {
             <div>COUNT: {{ currentCount }} / {{ totalCount }}</div>
-        } @else {
-            @if (allAlbums.length) {
-                <div>PREVIOUS RESULTS</div>
-            }
         }
     </div>
     <div class="albums">

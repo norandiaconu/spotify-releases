@@ -2,7 +2,7 @@ import { DBConfig } from 'ngx-indexed-db';
 
 export const dbConfig: DBConfig = {
     name: 'spotify-releases',
-    version: 1,
+    version: 2,
     objectStoresMeta: [
         {
             store: 'release-store',
@@ -14,6 +14,29 @@ export const dbConfig: DBConfig = {
                 {
                     name: 'artist',
                     keypath: 'artist',
+                    options: {
+                        unique: false
+                    }
+                }
+            ]
+        },
+        {
+            store: 'settings',
+            storeConfig: {
+                keyPath: 'id',
+                autoIncrement: false
+            },
+            storeSchema: [
+                {
+                    name: 'date',
+                    keypath: 'date',
+                    options: {
+                        unique: false
+                    }
+                },
+                {
+                    name: 'totalCount',
+                    keypath: 'totalCount',
                     options: {
                         unique: false
                     }

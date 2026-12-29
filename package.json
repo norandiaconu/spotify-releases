@@ -1,6 +1,6 @@
 {
     "name": "spotify-releases",
-    "version": "2.1.2",
+    "version": "2.2.0",
     "bin": {
         "s": "python/start.ps1"
     },
@@ -9,9 +9,9 @@
         "start": "ng serve --host 127.0.0.1 --port 8080",
         "build": "ng build",
         "watch": "ng build --watch --configuration development",
-        "test": "ng test",
-        "start-python": "py python/run.py",
-        "postinstall": "py -m pip install -r python/requirements.txt --q",
+        "test": "ng test --no-watch",
+        "python-start": "py python/run.py",
+        "python-postinstall": "py -m pip install -r python/requirements.txt --q",
         "list": "py -m pip list"
     },
     "private": true,
