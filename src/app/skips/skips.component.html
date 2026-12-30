@@ -1,0 +1,19 @@
+<div class="container">
+    <span class="instructions">Select name to remove</span>
+    @if (alreadyAdded) {
+        <span class="error">That artist has already been added to skip list</span>
+    }
+    <div>
+        @for (skip of skips(); track skip) {
+            <button class="btn" (click)="remove(skip)">{{ skip }}</button>
+        }
+    </div>
+    <div class="row">
+        <input #textInput class="input" type="text" placeholder="Enter artist name to skip" />
+        <button class="btn" (click)="add(textInput.value)">+</button>
+    </div>
+    <div class="row">
+        <button class="btn" [class.save]="!dataChanged" (click)="save()">SAVE</button>
+        <button class="btn" (click)="dialogRef.close()">CANCEL</button>
+    </div>
+</div>

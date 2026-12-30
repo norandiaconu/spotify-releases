@@ -8,9 +8,10 @@
     } @else {
         <div>
             <button class="btn" (click)="start(true)">START</button>
-            @if (allAlbums.length) {
+            @if (allAlbums.length && currentCount() !== totalCount) {
                 <button class="btn" (click)="start(false)">CONTINUE</button>
             }
+            <button class="btn" (click)="openModal()">SKIPS ({{ skips().length }})</button>
         </div>
     }
     <br />
@@ -18,7 +19,7 @@
         @if (lastRunDate()) {
             <div>LAST RUN: {{ lastRunDate() }}</div>
         } @else if (totalCount) {
-            <div>COUNT: {{ currentCount }} / {{ totalCount }}</div>
+            <div>COUNT: {{ currentCount() }} / {{ totalCount }}</div>
         }
     </div>
     <div class="albums">

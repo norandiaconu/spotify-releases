@@ -1,0 +1,58 @@
+:host {
+    display: block;
+    background: #444;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    color: #fff;
+    margin: 10px solid #1ed760;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.instructions {
+    padding-bottom: 10px;
+}
+
+.error {
+    color: red;
+}
+
+.row {
+    padding: 10px 0;
+}
+
+.btn {
+    font-size: large;
+    border: 5px solid #1ed760;
+    border-radius: 15px;
+    background: #1ed760;
+    color: black;
+    cursor: pointer;
+    padding: 5px;
+    margin: 0 5px;
+
+    &:hover {
+        background: #535353;
+        color: #1ed760;
+        border: 5px solid #535353;
+    }
+}
+
+.save {
+    background: green;
+    border: 5px solid green;
+}
+
+.input {
+    font-size: 1rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #111827;
+}

@@ -1,7 +1,9 @@
-import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { concatMap, delay, filter, from, map, of, tap, toArray } from 'rxjs';
 import { SpotifyApi } from '@spotify/web-api-ts-sdk';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
+import { Dialog } from '@angular/cdk/dialog';
+import { SkipsComponent } from './skips/skips.component';
 
 interface Artist {
     artist: string;
@@ -30,7 +32,7 @@ enum Status {
 })
 export class AppComponent {
     private readonly db = inject(NgxIndexedDBService);
-    private readonly cdRef = inject(ChangeDetectorRef);
+    private readonly dialog = inject(Dialog);
     readonly Status = Status;
 
     protected readonly title = signal('spotify-releases');
@@ -38,26 +40,25 @@ export class AppComponent {
     public allAlbums: Album[] = [];
     public previousArtists: string[] = [];
     public after: string | undefined = undefined;
-    public currentCount = 0;
+    public currentCount = signal(0);
     public totalCount = 0;
     public today = '';
     public lastRunDate = signal('');
     public status = signal(Status.READY);
+    public skips = signal<string[]>([]);
 
     constructor() {
         this.db.getAll('release-store').subscribe((entries: any) => {
-            entries.forEach((entry: { albums: Album; artist: string }) => {
-                this.allAlbums.push(entry.albums);
-                this.previousArtists.push(entry.artist);
-            });
-            this.currentCount = this.previousArtists.length;
+            this.allAlbums = entries.map((entry: { albums: any }) => entry.albums);
+            this.previousArtists = entries.map((entry: { artist: any }) => entry.artist);
+            this.currentCount.set(this.previousArtists.length);
             this.allAlbums = this.allAlbums.flat();
             this.allAlbums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
-            this.cdRef.markForCheck();
         });
         this.db.getByID('settings', 1).subscribe((entry: any) => {
             this.totalCount = entry?.totalCount;
             this.lastRunDate.set(entry?.date);
+            this.skips.set(entry?.skips ? entry?.skips : []);
         });
     }
 
@@ -84,11 +85,19 @@ export class AppComponent {
                     if (this.status() === Status.STOPPING) {
                         return of();
                     } else {
-                        return from(sdk.artists.albums(artist.id)).pipe(delay(1000));
+                        this.currentCount.update((value) => value + 1);
+                        if (this.skips().includes(artist.name)) {
+                            this.allArtists.push({
+                                artist: currentArtist,
+                                albums: []
+                            });
+                            return of();
+                        } else {
+                            return from(sdk.artists.albums(artist.id)).pipe(delay(1000));
+                        }
                     }
                 }),
                 tap((artistAlbums) => {
-                    this.currentCount++;
                     const albums = artistAlbums.items.filter((albums: { album_type: string }) => albums.album_type === 'album');
 
                     if (albums.length) {
@@ -97,7 +106,7 @@ export class AppComponent {
                             const releaseDate = new Date(album.release_date);
 
                             const oneAlbum = {
-                                artist: album.artists[0].name,
+                                artist: currentArtist,
                                 name: album.name,
                                 releaseDate: releaseDate.toLocaleDateString('en-CA', {
                                     year: 'numeric',
@@ -115,7 +124,6 @@ export class AppComponent {
                         });
 
                         this.allAlbums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
-                        this.cdRef.markForCheck();
                     } else {
                         this.allArtists.push({
                             artist: currentArtist,
@@ -133,12 +141,14 @@ export class AppComponent {
                     this.db
                         .update('settings', {
                             id: 1,
-                            date: this.currentCount === this.totalCount ? this.today : undefined,
-                            totalCount: this.totalCount
+                            date: this.currentCount() === this.totalCount ? this.today : undefined,
+                            totalCount: this.totalCount,
+                            skips: this.skips()
                         })
                         .subscribe();
+                    this.previousArtists = this.allArtists.map((entry) => entry.artist);
 
-                    if (this.currentCount === this.totalCount) {
+                    if (this.currentCount() === this.totalCount) {
                         this.status.set(Status.DONE);
                     } else {
                         this.status.set(Status.STOPPED);
@@ -161,7 +171,7 @@ export class AppComponent {
         if (restart) {
             this.allAlbums = [];
             this.previousArtists = [];
-            this.currentCount = 0;
+            this.currentCount.set(0);
             this.db.clear('release-store').subscribe();
             this.db.clear('settings').subscribe();
         }
@@ -171,5 +181,27 @@ export class AppComponent {
     protected stop(): void {
         this.status.set(Status.STOPPING);
         this.after = undefined;
+    }
+
+    protected openModal(): void {
+        const dialogRef = this.dialog.open<string[]>(SkipsComponent, {
+            width: '350px',
+            data: { skips: this.skips() },
+            disableClose: false
+        });
+
+        dialogRef.closed.subscribe((result) => {
+            if (result) {
+                this.skips.set(result);
+                this.db
+                    .update('settings', {
+                        id: 1,
+                        date: this.currentCount() === this.totalCount ? this.today : undefined,
+                        totalCount: this.totalCount,
+                        skips: this.skips()
+                    })
+                    .subscribe();
+            }
+        });
     }
 }

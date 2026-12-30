@@ -58,7 +58,7 @@ jobs:
               run: npm ci
 
             - name: run tests
-              run: ng test --no-watch
+              run: npm run test
 
             - name: tests passed
               if: ${{ success() }}
